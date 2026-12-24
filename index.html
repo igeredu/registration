@@ -44,8 +44,9 @@
 
       <div class="notice">
         <b>注意事項：</b><br>
-        1. 每人必須於【第一輪分組討論】與【第二輪分組討論】各選擇 1 個主題。<br>
-        2. 預約成功後請截圖儲存確認憑證。
+        1. 每人可於【第一輪分組討論】與【第二輪分組討論】各選擇 1 個主題。<br>
+        2. 若點選後欲取消該輪選擇，再次點擊同一張卡片即可取消。<br>
+        3. 預約成功後請截圖儲存確認憑證。
       </div>
 
       <div style="text-align: center; margin-top: 20px;">
@@ -187,20 +188,36 @@
 
         if (!isFull) {
           card.onclick = function() {
+            var isAlreadySelected = card.classList.contains('selected');
+
             if (periodStr.indexOf('第一輪分組討論') !== -1 || periodStr.indexOf('1') !== -1) {
               containerP1.querySelectorAll('.session-card').forEach(c => c.classList.remove('selected'));
-              card.classList.add('selected');
-              document.getElementById('sessionPeriod1').value = s.topic;
-              selectedP1Time = s.time;
-              selectedP1Loc = s.location || '無指定';
-              selectedP1 = true;
+              if (isAlreadySelected) {
+                document.getElementById('sessionPeriod1').value = '';
+                selectedP1Time = '';
+                selectedP1Loc = '';
+                selectedP1 = false;
+              } else {
+                card.classList.add('selected');
+                document.getElementById('sessionPeriod1').value = s.topic;
+                selectedP1Time = s.time;
+                selectedP1Loc = s.location || '無指定';
+                selectedP1 = true;
+              }
             } else if (periodStr.indexOf('第二輪分組討論') !== -1 || periodStr.indexOf('2') !== -1) {
               containerP2.querySelectorAll('.session-card').forEach(c => c.classList.remove('selected'));
-              card.classList.add('selected');
-              document.getElementById('sessionPeriod2').value = s.topic;
-              selectedP2Time = s.time;
-              selectedP2Loc = s.location || '無指定';
-              selectedP2 = true;
+              if (isAlreadySelected) {
+                document.getElementById('sessionPeriod2').value = '';
+                selectedP2Time = '';
+                selectedP2Loc = '';
+                selectedP2 = false;
+              } else {
+                card.classList.add('selected');
+                document.getElementById('sessionPeriod2').value = s.topic;
+                selectedP2Time = s.time;
+                selectedP2Loc = s.location || '無指定';
+                selectedP2 = true;
+              }
             }
             checkSubmitStatus();
           };
@@ -312,12 +329,12 @@
                   <div style="font-size: 0.8rem; color: #888; margin-top: 2px;">⏰ 登記時間：${r.timestamp}</div>
                   <hr style="border:0; border-top:1px dashed #ccc; margin:10px 0;">
                   <div style="margin-bottom: 8px;">
-                    <strong>📌 時段一${timeStr1}：</strong><br>
+                    <strong>📌 第一輪分組討論${timeStr1}：</strong><br>
                     <span style="display:inline-block; margin-left: 16px; color: #222;">${r.period1}</span><br>
                     <span style="display:inline-block; margin-left: 16px; color: #555; font-size: 0.9rem;">📍 地點：${r.loc1}</span>
                   </div>
                   <div>
-                    <strong>📌 時段二${timeStr2}：</strong><br>
+                    <strong>📌 第二輪分組討論${timeStr2}：</strong><br>
                     <span style="display:inline-block; margin-left: 16px; color: #222;">${r.period2}</span><br>
                     <span style="display:inline-block; margin-left: 16px; color: #555; font-size: 0.9rem;">📍 地點：${r.loc2}</span>
                   </div>
