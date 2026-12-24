@@ -26,20 +26,20 @@
           <input type="text" id="unit" name="entry.956378695" required placeholder="請輸入服務學校或單位名稱">
         </div>
 
-        <input type="hidden" id="sessionPeriod1" name="entry.2034660676" required>
-        <input type="hidden" id="sessionPeriod2" name="entry.519504198" required>
+        <input type="hidden" id="sessionPeriod1" name="entry.2034660676">
+        <input type="hidden" id="sessionPeriod2" name="entry.519504198">
 
-        <div class="section-title">第一輪分組討論：主題選擇（9 選 1）*</div>
+        <div class="section-title">第一輪分組討論：主題選擇（9 選 1）</div>
         <div id="containerPeriod1" class="session-grid">
           <p>場次載入中...</p>
         </div>
 
-        <div class="section-title">第二輪分組討論：主題選擇（9 選 1）*</div>
+        <div class="section-title">第二輪分組討論：主題選擇（9 選 1）</div>
         <div id="containerPeriod2" class="session-grid">
           <p>場次載入中...</p>
         </div>
 
-        <button type="submit" id="submitBtn" class="submit-btn" disabled>請選擇兩時段主題後送出</button>
+        <button type="submit" id="submitBtn" class="submit-btn">確認送出預約</button>
       </form>
 
       <div class="notice">
@@ -220,16 +220,10 @@
     }
 
     function checkSubmitStatus() {
-      var submitBtn = document.getElementById('submitBtn');
-      if (selectedP1 && selectedP2) {
-        submitBtn.disabled = false;
-        submitBtn.innerText = '確認送出預約';
-      } else if (selectedP1 && !selectedP2) {
-        submitBtn.innerText = '請選擇第二輪分組討論主題';
-      } else if (!selectedP1 && selectedP2) {
-        submitBtn.innerText = '請選擇第一輪分組討論主題';
-      }
-    }
+  var submitBtn = document.getElementById('submitBtn');
+  submitBtn.disabled = false;
+  submitBtn.innerText = '確認送出預約';
+}
 
     function handleSubmit() {
       submitted = true;
@@ -248,21 +242,23 @@
       document.getElementById('submitBtn').innerText = '預約處理中...';
     }
 
-    function showSuccess() {
-      document.getElementById('summaryName').innerText = submittedData.name || '';
-      document.getElementById('summaryUnit').innerText = submittedData.unit || '';
-      document.getElementById('summaryTime').innerText = submittedData.time || '';
-      document.getElementById('summaryTimeP1').innerText = submittedData.timeP1 || '';
-      document.getElementById('summaryP1').innerText = submittedData.period1 || '';
-      document.getElementById('summaryLocP1').innerText = submittedData.locP1 || '無指定';
-      document.getElementById('summaryTimeP2').innerText = submittedData.timeP2 || '';
-      document.getElementById('summaryP2').innerText = submittedData.period2 || '';
-      document.getElementById('summaryLocP2').innerText = submittedData.locP2 || '無指定';
+   function showSuccess() {
+  document.getElementById('summaryName').innerText = submittedData.name || '';
+  document.getElementById('summaryUnit').innerText = submittedData.unit || '';
+  document.getElementById('summaryTime').innerText = submittedData.time || '';
+  
+  document.getElementById('summaryTimeP1').innerText = submittedData.timeP1 || '';
+  document.getElementById('summaryP1').innerText = submittedData.period1 || '未選擇';
+  document.getElementById('summaryLocP1').innerText = submittedData.period1 ? (submittedData.locP1 || '無指定') : '—';
+  
+  document.getElementById('summaryTimeP2').innerText = submittedData.timeP2 || '';
+  document.getElementById('summaryP2').innerText = submittedData.period2 || '未選擇';
+  document.getElementById('summaryLocP2').innerText = submittedData.period2 ? (submittedData.locP2 || '無指定') : '—';
 
-      document.getElementById('bookingSection').style.display = 'none';
-      document.getElementById('successSection').style.display = 'block';
-      window.scrollTo(0, 0);
-    }
+  document.getElementById('bookingSection').style.display = 'none';
+  document.getElementById('successSection').style.display = 'block';
+  window.scrollTo(0, 0);
+}
 
     function resetForm() {
       submitted = false; selectedP1 = false; selectedP2 = false;
