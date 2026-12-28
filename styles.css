@@ -255,3 +255,56 @@ footer {
   color: #888;
   font-size: 0.85rem;
 }
+
+/* ==========================================
+   場次主題分組配色（1-3 淡藍 / 4-6 淡紫 / 7-9 淡橘）
+   ========================================== */
+
+/* 主題 1、2、3（淡藍色系） */
+.session-card.theme-group-1 {
+  border-color: #90caf9;
+  background-color: #f0f7ff;
+}
+.session-card.theme-group-1:hover:not(.disabled) {
+  border-color: #1976d2;
+}
+.session-card.theme-group-1.selected {
+  border-color: #1565c0;
+  background-color: #d6e9ff;
+  box-shadow: 0 0 0 1.5px #1565c0;
+}
+
+/* 主題 4、5、6（淡紫色系） */
+.session-card.theme-group-2 {
+  border-color: #ce93d8;
+  background-color: #f9f2fc;
+}
+.session-card.theme-group-2:hover:not(.disabled) {
+  border-color: #8e24aa;
+}
+.session-card.theme-group-2.selected {
+  border-color: #6a1b9a;
+  background-color: #ecd9f7;
+  box-shadow: 0 0 0 1.5px #6a1b9a;
+}
+
+/* 主題 7、8、9（淡橘色系） */
+.session-card.theme-group-3 {
+  border-color: #ffcc80;
+  background-color: #fff8f0;
+}
+.session-card.theme-group-3:hover:not(.disabled) {
+  border-color: #f57c00;
+}
+.session-card.theme-group-3.selected {
+  border-color: #ef6c00;
+  background-color: #ffe4c2;
+  box-shadow: 0 0 0 1.5px #ef6c00;
+}
+
+/* 額滿卡片保持灰階停用樣式（不受分組顏色覆蓋） */
+.session-card.disabled {
+  background-color: #f9f9f9 !important;
+  border-color: #eee !important;
+  opacity: 0.65;
+}
