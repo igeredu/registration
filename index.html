@@ -88,4 +88,279 @@
       <span class="modal-close" onclick="closeSearchModal()">&times;</span>
       <h3>🔍 查詢預約紀錄</h3>
       <div class="form-group">
-        <label for="search
+        <label for="searchNameInput">請輸入報名時的「姓名」：</label>
+        <input type="text" id="searchNameInput" placeholder="請輸入姓名" onkeypress="if(event.key==='Enter') executeSearch()">
+      </div>
+      <button class="action-btn" style="margin-top: 0;" onclick="executeSearch()">搜尋</button>
+      <div id="searchResults" style="margin-top: 15px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxI7yHhzArmPhy47r65LkCjJVXdJ4hnZFJKaFd1aXJ-I51kLPNr__fGWk9HG4VHtTHj/exec";
+
+    var submitted = false;
+    var selectedP1 = false;
+    var selectedP2 = false;
+    var selectedP1Time = '', selectedP2Time = '', selectedP1Loc = '', selectedP2Loc = '';
+    var submittedData = {};
+
+    window.onload = function() {
+      fetchSessions();
+    };
+
+    function checkIframeSubmit() {
+      if (typeof submitted !== 'undefined' && submitted) {
+        showSuccess();
+      }
+    }
+
+    function fetchSessions() {
+      fetch(`${API_URL}?action=getSessions`)
+        .then(response => response.json())
+        .then(res => {
+          if (res.status === 'success') {
+            renderSessions(res.data);
+          } else {
+            showError("後端回傳錯誤：" + res.message);
+          }
+        })
+        .catch(err => {
+          showError("連線失敗，請檢查 API 部署與網路。");
+        });
+    }
+
+    function showError(msg) {
+      const errMsg = `<p style="color:red; text-align:center; grid-column: 1/-1;">⚠️ ${msg}</p>`;
+      document.getElementById('containerPeriod1').innerHTML = errMsg;
+      document.getElementById('containerPeriod2').innerHTML = errMsg;
+    }
+
+    function renderSessions(sessions) {
+      var containerP1 = document.getElementById('containerPeriod1');
+      var containerP2 = document.getElementById('containerPeriod2');
+      containerP1.innerHTML = '';
+      containerP2.innerHTML = '';
+
+      if (!sessions || sessions.length === 0) {
+        var noDataMsg = '<p style="text-align:center; grid-column: 1/-1;">目前尚無開放場次。</p>';
+        containerP1.innerHTML = noDataMsg;
+        containerP2.innerHTML = noDataMsg;
+        return;
+      }
+
+      var countP1 = 0, countP2 = 0;
+
+      sessions.forEach(function(s) {
+        var card = document.createElement('div');
+        var limitNum = Number(s.limit) || 0;
+        var regNum = Number(s.registered) || 0;
+        var remaining = limitNum - regNum;
+        if (remaining < 0) remaining = 0;
+
+        var isFull = (String(s.status).trim() === '已額滿') || (limitNum > 0 && remaining <= 0);
+        card.className = 'session-card ' + (isFull ? 'disabled' : '');
+        var badgeClass = isFull ? 'badge-full' : 'badge-open';
+        var statusText = isFull ? '已額滿' : (s.status || '開放報名');
+
+        var isWarning = remaining <= 3 && !isFull;
+        var countColor = isWarning ? '#e63946' : '#888';
+        var countWeight = isWarning ? 'bold' : 'normal';
+        var locDisplay = s.location ? `📍 ${s.location}` : '📍 待定';
+
+        var periodStr = String(s.period || '').trim();
+        var isP1 = (periodStr.indexOf('第一輪分組討論') !== -1 || periodStr === '1');
+        var isP2 = (periodStr.indexOf('第二輪分組討論') !== -1 || periodStr === '2');
+
+        // 依據該輪內的順序加上顏色分組 class（1-3 淡藍 / 4-6 淡紫 / 7-9 淡橘）
+        if (isP1 || isP2) {
+          var currentIndex = isP1 ? countP1 : countP2;
+          var groupNum = Math.floor(currentIndex / 3) + 1;
+          if (groupNum >= 1 && groupNum <= 3) {
+            card.classList.add('theme-group-' + groupNum);
+          }
+        }
+
+        card.innerHTML = `
+          <div class="card-header">
+            <span class="card-topic">${s.topic}</span>
+            <span class="badge ${badgeClass}">${statusText}</span>
+          </div>
+          <div style="font-size: 0.9rem; margin-top: 8px; line-height: 1.5;">
+            <div class="card-time" style="color: #555;">⏰ ${s.time}</div>
+            <div class="card-location" style="color: #444; margin-top: 2px;">${locDisplay}</div>
+          </div>
+          <div style="margin-top: 4px; text-align: right;">
+            <span class="card-count" style="color: ${countColor}; font-weight: ${countWeight}; font-size: 0.85rem;">
+              剩餘: ${remaining} 名
+            </span>
+          </div>
+        `;
+
+        if (!isFull) {
+          card.onclick = function() {
+            var isAlreadySelected = card.classList.contains('selected');
+
+            if (isP1) {
+              containerP1.querySelectorAll('.session-card').forEach(c => c.classList.remove('selected'));
+              if (isAlreadySelected) {
+                document.getElementById('sessionPeriod1').value = '';
+                selectedP1Time = '';
+                selectedP1Loc = '';
+                selectedP1 = false;
+              } else {
+                card.classList.add('selected');
+                document.getElementById('sessionPeriod1').value = s.topic;
+                selectedP1Time = s.time;
+                selectedP1Loc = s.location || '無指定';
+                selectedP1 = true;
+              }
+            } else if (isP2) {
+              containerP2.querySelectorAll('.session-card').forEach(c => c.classList.remove('selected'));
+              if (isAlreadySelected) {
+                document.getElementById('sessionPeriod2').value = '';
+                selectedP2Time = '';
+                selectedP2Loc = '';
+                selectedP2 = false;
+              } else {
+                card.classList.add('selected');
+                document.getElementById('sessionPeriod2').value = s.topic;
+                selectedP2Time = s.time;
+                selectedP2Loc = s.location || '無指定';
+                selectedP2 = true;
+              }
+            }
+            checkSubmitStatus();
+          };
+        }
+
+        if (isP1) {
+          containerP1.appendChild(card);
+          countP1++;
+        } else if (isP2) {
+          containerP2.appendChild(card);
+          countP2++;
+        }
+      });
+
+      if (countP1 === 0) containerP1.innerHTML = '<p style="text-align:center; grid-column: 1/-1;">目前無開放場次。</p>';
+      if (countP2 === 0) containerP2.innerHTML = '<p style="text-align:center; grid-column: 1/-1;">目前無開放場次。</p>';
+    }
+
+    function checkSubmitStatus() {
+      var submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = false;
+      submitBtn.innerText = '確認送出預約';
+    }
+
+    function handleSubmit() {
+      submitted = true;
+      submittedData = {
+        name: document.getElementById('name').value,
+        unit: document.getElementById('unit').value,
+        period1: document.getElementById('sessionPeriod1').value,
+        timeP1: selectedP1Time ? `（${selectedP1Time}）` : '',
+        locP1: selectedP1Loc,
+        period2: document.getElementById('sessionPeriod2').value,
+        timeP2: selectedP2Time ? `（${selectedP2Time}）` : '',
+        locP2: selectedP2Loc,
+        time: new Date().toLocaleString()
+      };
+      document.getElementById('submitBtn').disabled = true;
+      document.getElementById('submitBtn').innerText = '預約處理中...';
+    }
+
+    function showSuccess() {
+      document.getElementById('summaryName').innerText = submittedData.name || '';
+      document.getElementById('summaryUnit').innerText = submittedData.unit || '';
+      document.getElementById('summaryTime').innerText = submittedData.time || '';
+      
+      document.getElementById('summaryTimeP1').innerText = submittedData.timeP1 || '';
+      document.getElementById('summaryP1').innerText = submittedData.period1 || '未選擇';
+      document.getElementById('summaryLocP1').innerText = submittedData.period1 ? (submittedData.locP1 || '無指定') : '—';
+      
+      document.getElementById('summaryTimeP2').innerText = submittedData.timeP2 || '';
+      document.getElementById('summaryP2').innerText = submittedData.period2 || '未選擇';
+      document.getElementById('summaryLocP2').innerText = submittedData.period2 ? (submittedData.locP2 || '無指定') : '—';
+
+      document.getElementById('bookingSection').style.display = 'none';
+      document.getElementById('successSection').style.display = 'block';
+      window.scrollTo(0, 0);
+    }
+
+    function resetForm() {
+      submitted = false; selectedP1 = false; selectedP2 = false;
+      selectedP1Time = ''; selectedP2Time = ''; selectedP1Loc = ''; selectedP2Loc = '';
+      submittedData = {};
+      document.getElementById('bookingForm').reset();
+      document.getElementById('bookingSection').style.display = 'block';
+      document.getElementById('successSection').style.display = 'none';
+      fetchSessions();
+      checkSubmitStatus();
+    }
+
+    function openSearchModal() {
+      document.getElementById('searchModal').style.display = 'flex';
+      document.getElementById('searchResults').innerHTML = '';
+      document.getElementById('searchNameInput').value = '';
+    }
+
+    function closeSearchModal() {
+      document.getElementById('searchModal').style.display = 'none';
+    }
+
+    function executeSearch() {
+      var name = document.getElementById('searchNameInput').value.trim();
+      var resultsDiv = document.getElementById('searchResults');
+      if (!name) {
+        resultsDiv.innerHTML = '<p style="color:red; text-align:center;">請輸入姓名！</p>';
+        return;
+      }
+      resultsDiv.innerHTML = '<p style="text-align:center;">搜尋中...</p>';
+      
+      fetch(`${API_URL}?action=searchBooking&name=${encodeURIComponent(name)}`)
+        .then(response => response.json())
+        .then(res => {
+          if (res.status === 'success') {
+            var results = res.data;
+            if (!results || results.length === 0) {
+              resultsDiv.innerHTML = '<p style="color:#666; text-align:center;">查無此姓名的報名紀錄。</p>';
+              return;
+            }
+            var html = '';
+            results.forEach(function(r) {
+              var timeStr1 = r.time1 ? `（${r.time1}）` : '';
+              var timeStr2 = r.time2 ? `（${r.time2}）` : '';
+
+              html += `
+                <div class="search-result-item" style="margin-bottom: 12px; padding: 14px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px;">
+                  <div style="font-size: 1.05rem; font-weight: bold; color: var(--primary-color, #003366);">
+                    👤 ${r.name} <span style="font-size: 0.9rem; font-weight: normal; color: #555;">(${r.unit})</span>
+                  </div>
+                  <div style="font-size: 0.8rem; color: #888; margin-top: 2px;">⏰ 登記時間：${r.timestamp}</div>
+                  <hr style="border:0; border-top:1px dashed #ccc; margin:10px 0;">
+                  <div style="margin-bottom: 8px;">
+                    <strong>📌 第一輪分組討論${timeStr1}：</strong><br>
+                    <span style="display:inline-block; margin-left: 16px; color: #222;">${r.period1}</span><br>
+                    <span style="display:inline-block; margin-left: 16px; color: #555; font-size: 0.9rem;">📍 地點：${r.loc1}</span>
+                  </div>
+                  <div>
+                    <strong>📌 第二輪分組討論${timeStr2}：</strong><br>
+                    <span style="display:inline-block; margin-left: 16px; color: #222;">${r.period2}</span><br>
+                    <span style="display:inline-block; margin-left: 16px; color: #555; font-size: 0.9rem;">📍 地點：${r.loc2}</span>
+                  </div>
+                </div>
+              `;
+            });
+            resultsDiv.innerHTML = html;
+          } else {
+            resultsDiv.innerHTML = '<p style="color:red; text-align:center;">搜尋失敗：' + res.message + '</p>';
+          }
+        })
+        .catch(err => {
+          resultsDiv.innerHTML = '<p style="color:red; text-align:center;">網路連線異常，請稍後再試。</p>';
+        });
+    }
+  </script>
+</body>
+</html>
